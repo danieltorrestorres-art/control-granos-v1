@@ -3,10 +3,8 @@ import { ShoppingCart, Send, Package, User, Trash2, Loader2, AlertTriangle, Ship
 
 const formatearFecha = (f) => {
   if (!f) return "Sin fecha";
-  try {
-    const d = new Date(f);
-    return isNaN(d.getTime()) ? f : d.toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit', year: 'numeric' });
-  } catch (e) { return f; }
+  try { const d = new Date(f); return isNaN(d.getTime()) ? f : d.toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit', year: 'numeric' }); } 
+  catch (e) { return f; }
 };
 
 const HistorialVentas = ({ API_URL, onAnulacion, ventas }) => {
@@ -19,8 +17,7 @@ const HistorialVentas = ({ API_URL, onAnulacion, ventas }) => {
     setLoadingId(id);
     try {
       await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ operacion: "ANULACION", idVenta: id }) });
-      alert("Procesando...");
-      setTimeout(() => { onAnulacion(); setLoadingId(null); }, 2000);
+      alert("Procesando..."); setTimeout(() => { onAnulacion(); setLoadingId(null); }, 2000);
     } catch (e) { alert("Error"); setLoadingId(null); }
   };
 
@@ -62,7 +59,7 @@ const App = () => {
   const [clientes, setClientes] = useState([]); 
   const [vendedor, setVendedor] = useState('');
   const [cliente, setCliente] = useState(''); 
-  const [rifCliente, setRifCliente] = useState(''); // INSTALADO: Estado para el RIF de la empresa (Venezuela)
+  const [rifCliente, setRifCliente] = useState(''); 
   const [buscarCli, setBuscarCli] = useState(''); 
   const [metodoPago, setMetodoPago] = useState('EFECTIVO');
   const [buscarProd, setBuscarProd] = useState('');
@@ -77,7 +74,8 @@ const App = () => {
   const [esAdmin, setEsAdmin] = useState(false);
   const [modalSoporte, setModalSoporte] = useState(null);
 
-  const API_URL = "https://script.google.com/macros/s/AKfycbyEMXFqfa-XQXxg3z2J-aPA7nCqAQoB8svndpk1AxiQn_FYsjIbZIyDlSVm0dQIR-7J/exec";
+  // COLOCA AQUÍ TU ENLACE ACTUALIZADO DE APPS SCRIPT /EXEC
+  const API_URL = "https://script.google.com/macros/s/AKfycbzNXnLGwHfMQxzH9LbcY5Y3alR8kMEm7owKLNWhzTtw-Dw7no7NCurmdJmo2OZ_3aNc/exec";
 
   const cargarDatos = () => {
     setFetching(true);
@@ -96,7 +94,6 @@ const App = () => {
     } else { setTab(t); }
   };
 
-  // Filtros predictivos sincronizados con RIF
   const clisFiltrados = clientes.filter(c => c.nombre.toLowerCase().includes(buscarCli.toLowerCase()) || c.rif.toLowerCase().includes(buscarCli.toLowerCase()));
   const prodsFiltrados = productos.filter(p => p.nombre.toLowerCase().includes(buscarProd.toLowerCase()) || p.id.toString().toLowerCase().includes(buscarProd.toLowerCase()));
 
@@ -124,12 +121,13 @@ const App = () => {
     } catch { alert("Error al enviar"); } finally { setLoading(false); }
   };
 
+  // CORRECCIÓN WHATSAPP: Texto codificado de forma estricta para evitar errores de red en móviles
   const compartiendoWha = () => {
     if (!modalSoporte) return;
-    let m = `*📄 GRANOSTECK — COMPROBANTE DE COMPRA*%0A*ID Venta:* ${modalSoporte.idVenta}%0A*Cliente:* ${modalSoporte.cliente}%0A*RIF:* ${modalSoporte.rif}%0A*Pago:* ${modalSoporte.pago}%0A*Items:*%0A`;
-    modalSoporte.items.forEach(i => m += `• ${i.nombre} x${i.cantidad} — $${i.precio * i.cantidad}%0A`);
-    m += `*TOTAL A INTERCONECTAR:* $${modalSoporte.total}`;
-    window.open(`https://whatsapp.com{m}`, '_blank');
+    let t = `*📄 GRANOSTECK — COMPROBANTE DE COMPRA*\n*ID Venta:* ${modalSoporte.idVenta}\n*Fecha:* ${modalSoporte.fecha}\n*Cliente:* ${modalSoporte.cliente.toUpperCase()}\n*RIF:* ${modalSoporte.rif}\n*Pago:* ${modalSoporte.pago}\n------------------------------------\n*ITEMS REGISTRADOS:*\n`;
+    modalSoporte.items.forEach(i => t += `• ${i.nombre} x${i.cantidad} — $${i.precio * i.cantidad}\n`);
+    t += `------------------------------------\n*TOTAL NETO A TRANSCRIPCIÓN:* $${modalSoporte.total}`;
+    window.open(`https://whatsapp.com{encodeURIComponent(t)}`, '_blank');
   };
 
   if (fetching) return <div className="flex h-screen items-center justify-center bg-gray-50"><Loader2 className="animate-spin text-blue-600" size={40} /></div>;
@@ -159,26 +157,24 @@ const App = () => {
             <section className="bg-white p-4 rounded-2xl shadow-sm border border-gray-100 space-y-3">
               <div className="flex items-center gap-2 text-gray-400 font-bold text-xs uppercase"><User size={16} /><span>Información General</span></div>
               <input className="w-full p-3 bg-gray-50 text-sm font-medium rounded-xl outline-none border" placeholder="Nombre del Vendedor" value={vendedor} onChange={e => setVendedor(e.target.value)} />
-              
-              {/* COMPONENTE VENEZUELA: Buscador de Clientes por RIF o por Nombre Razón Social */}
               <div className="space-y-1.5 text-xs font-bold text-gray-400 uppercase">
                 <label className="ml-1">Buscador Inteligente (Nombre o RIF)</label>
-                <div className="flex items-center bg-gray-50 border rounded-xl px-3"><input type="text" className="w-full py-2.5 bg-transparent outline-none font-semibold text-gray-700 lowercase" placeholder="Ingresa RIF o Nombre de la empresa..." value={buscarCli} onChange={e => setBuscarCli(e.target.value)} /><Search size={14} /></div>
+                <div className="flex items-center bg-gray-50 border rounded-xl px-3"><input type="text" className="w-full py-2.5 bg-transparent outline-none font-semibold text-gray-700 lowercase" placeholder="Ingresa RIF o Nombre..." value={buscarCli} onChange={e => setBuscarCli(e.target.value)} /><Search size={14} /></div>
                 <select className="w-full p-3 bg-gray-50 text-sm font-black text-blue-600 rounded-xl outline-none border cursor-pointer" value={cliente} onChange={e => {
                   const sel = clientes.find(c => c.nombre === e.target.value);
                   if (sel) { setCliente(sel.nombre); setRifCliente(sel.rif); setBuscarCli(sel.nombre); }
                 }}>
-                  <option value="" disabled hidden>Selecciona la empresa filtrada...</option>
+                  <option value="" disabled hidden>Selecciona la empresa...</option>
                   {clisFiltrados.map((c, idx) => <option key={idx} value={c.nombre}>{c.rif} — {c.nombre.toUpperCase()}</option>)}
                 </select>
-                {rifCliente && <div className="mt-1 ml-1 text-[10px] font-black bg-blue-50 text-blue-600 py-1 px-2.5 rounded-lg inline-block">RIF SELECCIONADO: {rifCliente}</div>}
+                {rifCliente && <div className="mt-1 ml-1 text-[10px] font-black bg-blue-50 text-blue-600 py-1 px-2.5 rounded-lg inline-block">RIF: {rifCliente}</div>}
               </div>
             </section>
 
             <form onSubmit={agregarCarro} className="bg-white p-4 rounded-2xl shadow-sm border border-gray-100 space-y-3 text-xs font-bold text-gray-400 uppercase">
               <div>
                 <label className="block mb-1.5 ml-1">Filtro de Producto</label>
-                <div className="flex items-center bg-gray-50 border rounded-xl px-3 mb-2"><input type="text" className="w-full py-2 bg-transparent outline-none font-semibold text-gray-700" placeholder="Escribe para buscar grano..." value={buscarProd} onChange={e => setBuscarProd(e.target.value)} /><Search size={14} /></div>
+                <div className="flex items-center bg-gray-50 border rounded-xl px-3 mb-2"><input type="text" className="w-full py-2 bg-transparent outline-none font-semibold text-gray-700" placeholder="Buscar grano..." value={buscarProd} onChange={e => setBuscarProd(e.target.value)} /><Search size={14} /></div>
                 <select name="producto" className="w-full p-3 bg-gray-50 text-sm font-semibold text-gray-700 rounded-xl outline-none border" defaultValue="">
                   <option value="" disabled hidden>Selecciona un grano...</option>
                   {prodsFiltrados.map((p, idx) => {
@@ -225,7 +221,7 @@ const App = () => {
               <div className="bg-yellow-950/50 text-yellow-400 py-2 rounded-xl border border-yellow-900/40">Pedido: {pedido.length}</div>
               <div className="bg-green-950/50 text-green-400 py-2 rounded-xl border border-green-900/40">Sanos: {sanos.length}</div>
             </div>
-            <div className="mt-3 pt-2 border-t border-slate-900 flex justify-center"><button onClick={() => setVerDetalle(!verDetalle)} className="flex items-center gap-1 text-gray-400 text-[10px] font-black tracking-widest uppercase hover:text-white">{verDetalle ? <>Ocultar Desglose <ChevronUp size={12} /></> : <>Ver Desglose de Granos <ChevronDown size={12} /></>}</button></div>
+            <div className="mt-3 pt-2 border-t border-slate-900 flex justify-center"><button onClick={() => setVerDetalle(!verDetalle)} className="flex items-center gap-1 text-gray-400 text-[10px] font-black tracking-widest uppercase hover:text-white">{verDetalle ? <>Ocultar Desglose <ChevronUp size={12} /></> : <>Ver Desglose <ChevronDown size={12} /></>}</button></div>
             {verDetalle && (
               <div className="mt-3 grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs bg-slate-900/60 p-3 rounded-xl border border-slate-800 font-bold text-slate-300">
                 <div><p className="text-[9px] font-black text-red-400 border-b border-red-900/40 pb-1 uppercase mb-1">⚠️ Críticos</p>{criticos.map((p, i) => <div key={i} className="flex justify-between bg-slate-950/30 p-1 rounded mb-1"><span>{p.nombre}</span><span className="text-red-400">{p.stock_actual} un</span></div>)}</div>
@@ -297,4 +293,5 @@ const App = () => {
 };
 
 export default App;
+
 
